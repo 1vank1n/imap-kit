@@ -25,6 +25,7 @@ nav:
   - Использование: usage.md
   - Безопасность: security.md
   - Библиотека: library.md
+  - GUI: gui.md
 
 markdown_extensions:
   - admonition

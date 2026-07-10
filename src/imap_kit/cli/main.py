@@ -34,6 +34,7 @@ from imap_kit.operations import (
     read_plan_csv,
     write_plan_csv,
 )
+from imap_kit.registry import describe as registry_describe
 from imap_kit.utils import cutoff_by_years, human_size, parse_user_date
 
 app = typer.Typer(
@@ -536,58 +537,37 @@ def config_show(
         print(f"{name}{marker}: {acc.user}@{acc.host}:{acc.port} ssl={acc.ssl}")
 
 
-_OPERATIONS = [
-    {"name": "size", "summary": "Размер ящика по папкам", "read_only": True, "destructive": False},
-    {"name": "audit", "summary": "CSV-аудит папки", "read_only": True, "destructive": False},
-    {
-        "name": "backup",
-        "summary": "Экспорт папок в .eml + JSONL-сайдкар",
-        "read_only": True,
-        "destructive": False,
-        "notes": "инкрементально; бэкап перед чисткой",
-    },
-    {
-        "name": "migrate",
-        "summary": "Перенос папок между ящиками",
-        "destructive": False,
-        "notes": "идемпотентно; --dry-run для плана",
-    },
-    {
-        "name": "cleanup plan",
-        "summary": "План чистки (CSV)",
-        "read_only": True,
-        "destructive": False,
-    },
-    {
-        "name": "cleanup apply",
-        "summary": "Удаление по плану",
-        "destructive": True,
-        "requires": "--confirm DELETE",
-        "guardrails": ["--max-delete", "--no-expunge"],
-    },
-]
-
-
 @app.command()
 def describe() -> None:
     """Машинный реестр операций (JSON) — для агентов."""
-    emit_json(
-        {
-            "tool": "imap-kit",
-            "version": __version__,
-            "operations": _OPERATIONS,
-            "credentials": "env/keyring/stdin/getpass; никогда не через argv",
-            "exit_codes": {
-                "0": "ok",
-                "1": "error",
-                "3": "connection",
-                "4": "auth",
-                "5": "confirmation required",
-                "6": "config/credentials",
-                "7": "not found / uidvalidity",
-            },
-        }
-    )
+    emit_json(registry_describe())
+
+
+@app.command()
+def serve(
+    host: Annotated[
+        str, typer.Option("--host", help="Адрес (по умолчанию loopback)")
+    ] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", help="Порт")] = 8765,
+    token: Annotated[
+        str | None, typer.Option("--token", help="Токен доступа (иначе сгенерируется)")
+    ] = None,
+) -> None:
+    """Запустить локальный web-GUI (сайдкар). Нужен extra: pip install imap-kit[gui]."""
+    import secrets
+
+    try:
+        import uvicorn
+
+        from imap_kit.web import create_app
+    except ImportError as exc:
+        err(f"Ошибка: web-GUI требует зависимостей. Установите: pip install imap-kit[gui] ({exc})")
+        raise typer.Exit(EXIT_ERROR) from exc
+
+    access_token = token or secrets.token_urlsafe(16)
+    err(f"imap-kit GUI: http://{host}:{port}/?token={access_token}")
+    err("Только для локального использования (loopback). Ctrl+C для остановки.")
+    uvicorn.run(create_app(access_token), host=host, port=port, log_level="warning")
 
 
 def _parse_folder_map(pairs: list[str] | None) -> dict[str, str]:

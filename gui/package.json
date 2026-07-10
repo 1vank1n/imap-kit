@@ -1,0 +1,15 @@
+{
+  "name": "imap-kit-gui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tauri desktop shell for imap-kit (talks to the Python sidecar over loopback)",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
