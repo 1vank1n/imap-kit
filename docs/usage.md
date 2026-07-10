@@ -36,6 +36,17 @@ imap-kit audit --account personal --folder Archive --out audit --top 30
 Создаёт `senders.csv`, `domains.csv`, `lists.csv`, `subjects.csv`,
 `bulk_candidates.csv`. Ничего не удаляет.
 
+## backup — экспорт писем
+
+```bash
+imap-kit backup --account personal --folder Sent --out backup_sent
+imap-kit backup --account personal --out backup_full   # все папки
+```
+
+Пишет `<папка>/<uid>.eml` + `<папка>/index.jsonl` (uid, uidvalidity, message-id,
+дата, флаги). Инкрементально: повторный запуск дописывает только новое. Удобно
+как страховка перед `cleanup`.
+
 ## migrate — перенос ящика
 
 ```bash

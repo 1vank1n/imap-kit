@@ -27,6 +27,7 @@ from imap_kit.operations import (
     DEFAULT_SKIP,
     apply_cleanup,
     audit,
+    backup,
     measure_size,
     migrate,
     plan_cleanup,
@@ -180,6 +181,58 @@ def audit_cmd(
 
 
 app.command("audit")(audit_cmd)
+
+
+@app.command()
+def backup_cmd(
+    ctx: typer.Context,
+    out: Annotated[Path, typer.Option("--out", help="Каталог для бэкапа")],
+    folder: Annotated[
+        str | None, typer.Option("--folder", help="Одна папка (по умолчанию все)")
+    ] = None,
+    account: AccountOpt = None,
+    host: HostOpt = None,
+    user: UserOpt = None,
+    port: PortOpt = None,
+    no_ssl: NoSslOpt = False,
+    config: ConfigOpt = None,
+    password_env: PwEnvOpt = None,
+    password_stdin: PwStdinOpt = False,
+) -> None:
+    """Экспорт папок в .eml + JSONL-сайдкар (инкрементально, бэкап перед чисткой)."""
+    state = get_state(ctx)
+    try:
+        account_cfg = build_account(
+            account=account, config_path=config, host=host, user=user, port=port, no_ssl=no_ssl
+        )
+        backend = connect_account(account_cfg, env_var=password_env, read_stdin=password_stdin)
+    except ImapKitError as exc:
+        raise die(exc) from exc
+
+    try:
+        result = backup(backend, out, folder=folder, on_progress=stderr_progress())
+    finally:
+        backend.close()
+
+    if state.json:
+        emit_json(
+            {
+                "path": result.path,
+                "total_exported": result.total_exported,
+                "total_skipped": result.total_skipped,
+                "folders": [
+                    {"folder": f.folder, "exported": f.exported, "skipped": f.skipped}
+                    for f in result.folders
+                ],
+            }
+        )
+        return
+    for f in result.folders:
+        print(f"«{f.folder}»: выгружено {f.exported}, пропущено {f.skipped}")
+    print(f"Бэкап: {result.path} (всего выгружено {result.total_exported})")
+
+
+app.command("backup")(backup_cmd)
 
 
 def migrate_cmd(
@@ -486,6 +539,13 @@ def config_show(
 _OPERATIONS = [
     {"name": "size", "summary": "Размер ящика по папкам", "read_only": True, "destructive": False},
     {"name": "audit", "summary": "CSV-аудит папки", "read_only": True, "destructive": False},
+    {
+        "name": "backup",
+        "summary": "Экспорт папок в .eml + JSONL-сайдкар",
+        "read_only": True,
+        "destructive": False,
+        "notes": "инкрементально; бэкап перед чисткой",
+    },
     {
         "name": "migrate",
         "summary": "Перенос папок между ящиками",
