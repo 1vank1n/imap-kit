@@ -4,69 +4,74 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Обзор
 
-Четыре независимых скрипта на Python 3.8+ (только стандартная библиотека,
-`imaplib`) для работы с IMAP-ящиками. Нет пакета, зависимостей, тестов и git.
-Все взаимодействие — через `IMAP4_SSL` на порт 993.
+**imap-kit** — библиотека + CLI для работы с IMAP-ящиками (перенос, аудит, чистка,
+размер). Выросла из прототипа из 4 скриптов (теперь в [`prototype/`](prototype/) —
+только для справки, не трогать). Полное исследование продукта и стека — в
+[`docs/research/`](docs/research/). Зафиксированные решения: Python **≥3.14**,
+лицензия **MIT**, сборка **uv_build**, CLI на **Typer**.
 
-- `imap_migrate.py` — перенос всех папок между двумя ящиками (SRC → DST).
-  Конфиг — константы в начале файла. Дедуп по `Message-ID`, идемпотентен.
-- `imap_audit.py` — read-only, ничего не удаляет. Строит CSV-отчёты
-  (senders/domains/lists/subjects/bulk_candidates) по папке. CLI + getpass.
-- `imap_cleanup_archive.py` — двухфазная чистка: сначала CSV-план, удаление
-  только по явному `--apply --confirm DELETE`. CLI + getpass.
-- `imap_size.py` — размер ящика по папкам (RFC822.SIZE).
-
-## Запуск
+## Команды разработки
 
 ```bash
-# аудит папки (безопасно, только чтение)
-./imap_audit.py --folder Archive --out audit_archive --top 30
-
-# план чистки (dry-run по умолчанию — только CSV, ничего не удаляет)
-./imap_cleanup_archive.py --preset none --folder Sent --with-attachments \
-  --older-than-years 2 --exclude-file keep_sent.txt --exclude-scope to \
-  --out sent_delete_plan.csv
-
-# реальное удаление — нужны ОБА флага
-./imap_cleanup_archive.py ... --apply --confirm DELETE
-
-# перенос ящика (config редактируется в самом файле imap_migrate.py)
-./imap_migrate.py
+uv sync                      # окружение (Python 3.14) + dev-зависимости
+uv run imap-kit --help       # CLI из исходников
+uv run pytest -q             # все тесты (быстрые, без сети)
+uv run pytest tests/test_cleanup.py::test_apply_rolls_back_on_expunge_failure  # один тест
+uv run ruff check .          # линт
+uv run ruff format .         # формат
+uv run mypy                  # типы (strict)
+uv build                     # sdist + wheel в dist/
 ```
 
-## Ключевые моменты
+## Архитектура
 
-- **Учётные данные.** `imap_migrate.py` держит `SRC`/`DST` (host/port/user/
-  password) как константы в файле — пароль вписывается прямо туда. Остальные
-  три скрипта: если `SRC["password"]` пуст, пароль спрашивается через
-  `getpass`. Пустые значения по умолчанию — заполняются перед запуском.
-- **`imap_migrate.py` конфигурируется только правкой констант** (ONLY_FOLDERS,
-  SKIP_FOLDERS, FOLDER_MAP, DRY_RUN, COPY_AFTER), CLI-аргументов нет.
-  `DRY_RUN = True` — показать план без записи.
-- **Modified UTF-7 (RFC 3501)** — имена IMAP-папок. Функции `utf7_encode`/
-  `utf7_decode`/`_b64e`/`_b64d` **продублированы** в каждом скрипте (общего
-  модуля нет). Правки кодирования папок надо синхронизировать по файлам.
-- **Идемпотентность переноса.** `imap_migrate.py` пропускает письма, уже
-  лежащие в целевой папке (сравнение по `Message-ID`). Сеть/таймаут упали —
-  можно перезапускать. Сохраняет флаги (кроме `\Recent`) и INTERNALDATE.
-- **Безопасность удаления.** `imap_cleanup_archive.py` работает по UID:
-  `STORE +FLAGS \Deleted` пачками, затем `UID EXPUNGE`. Если EXPUNGE не
-  прошёл — флаги снимаются откатом (`-FLAGS \Deleted`), письма не теряются.
-  `--no-expunge` — только пометить, не удалять окончательно.
-- **`--exclude-scope`** в чистке: `to` (только To), `recipients` (To/Cc/Bcc),
-  `participants` (From/To/Cc/Bcc), `sender` (только From). Для Sent важно
-  использовать `to`, иначе исключения по своему адресу не сработают.
-- `imaplib._MAXLINE = 50_000_000` во всех файлах — некоторые серверы шлют
-  очень длинные строки; не убирать.
-- Папки `Junk/Spam/Trash/Корзина/Спам` пропускаются при переносе (SKIP_FOLDERS).
+Слои (зависимость строго вниз): **`cli` → `operations` → `backends`**.
 
-## Общие детали реализации
+- **Ядро без сторонних зависимостей.** Всё, кроме `imap_kit/cli/`, импортирует
+  только stdlib. Typer/rich — в `cli/`, `keyring` — опциональный extra. Не тащить
+  сторонние импорты в `operations`/`backends`/`models`/и т.д.
+- **`backends/base.py`** — Protocol'ы `MailboxBackend` и `FolderSession` +
+  `BackendCapabilities`. Абстракция в почтовых терминах (папка/письмо/флаги/
+  internal_date), не в терминах IMAP-протокола — задел под Gmail API / POP3 /
+  mbox. **`backends/imap.py`** (`ImapBackend`) — единственная реализация: весь
+  IMAP-специфичный код (IMAP4_SSL, `_MAXLINE`, разбор LIST/FETCH, UID-операции).
+  UTF-7 имён папок — единый модуль `backends/imap_utf7.py`.
+- **`operations/`** — по файлу на операцию (`migrate`, `audit`, `cleanup`,
+  `size`), работают через Protocol бэкенда. Возвращают dataclass-результаты,
+  прогресс — через колбэк `on_progress` (`progress.Progress`).
+- **`cli/main.py`** — Typer-приложение; `cli/common.py` — коннект, коды выхода,
+  вывод, прогресс.
+- **`config.py`** / **`credentials.py`** — TOML-конфиг с профилями (XDG-путь) и
+  цепочка получения пароля.
 
-- `_LIST_RE` парсит ответ `LIST` (флаги, разделитель, имя); `\Noselect` и
-  `\NonExistent` папки отфильтровываются.
-- `human()` / `human_size()` — форматирование байтов; `fmt_duration`/
-  `progress_status` — прогресс в `imap_migrate.py`.
-- Даты писем: `parsedate_to_datetime` из заголовка `Date`, фолбэк на
-  INTERNALDATE; всё приводится к UTC naive.
-- Определение вложений в чистке — эвристика по BODYSTRUCTURE
-  (`bodystructure_has_attachment`: attachment/filename/name).
+## Ключевые инварианты (не сломать при правках)
+
+- **Все IMAP-операции идут по UID** (стабильны в пределах UIDVALIDITY), не по
+  порядковым номерам.
+- **Чистка двухфазна.** `plan_cleanup` только строит план (ничего не удаляет);
+  `apply_cleanup` требует `confirm=True`, сверяет UIDVALIDITY (иначе
+  `UidValidityChanged`), помечает `\Deleted` по UID и делает UID EXPUNGE **с
+  откатом** флагов при неудаче. Guardrails: `max_delete`, `expunge=False`.
+- **migrate идемпотентен** — дедуп по `Message-ID`; сохраняет флаги (кроме
+  `\Recent`) и `INTERNALDATE`. Повторный запуск безопасен.
+- **Пароль никогда не принимается через argv.** Порядок: `password_command` →
+  keyring → именованная env → `IMAP_KIT_PASSWORD` → inline из конфига → stdin →
+  getpass. Данные в stdout, прогресс/ошибки в stderr; `--json` для агентов;
+  фиксированные коды выхода (см. `cli/common.py` и `imap-kit describe`).
+
+## Тесты
+
+Contract-тесты гоняются через in-memory **`tests/fakes.py`** (`FakeBackend`) —
+без реального сервера. Новую операцию сопровождать unit- и contract-тестами,
+особенно проверки безопасности (подтверждение, откат, UIDVALIDITY, лимиты).
+
+## Особенности окружения
+
+- Локально может стоять другой Python — рабочий интерпретатор поднимается через
+  `uv` (venv на 3.14). Всегда запускать инструменты через `uv run`.
+- Проект **русскоязычный**: в ruff отключены RUF001/002/003 (кириллица не
+  «неоднозначные символы»).
+- Целевой Python 3.14: используется синтаксис PEP 758 (`except A, B:` без скобок)
+  — это норма, не ошибка; так форматирует ruff.
+- `prototype/` исключён из ruff/mypy; `*.csv`, `*.env`, `*.mbox` — в `.gitignore`
+  (содержат адреса/секреты).

@@ -1,0 +1,83 @@
+[project]
+name = "imap-kit"
+version = "0.1.0.dev0"
+description = "Toolkit for migrating, auditing, cleaning up and measuring IMAP mailboxes — from the CLI or as a Python library."
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ivan Lukyanets", email = "lukyanets.ivan@gmail.com" }]
+keywords = ["imap", "email", "mailbox", "migration", "cleanup", "backup", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Communications :: Email",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "typer>=0.15.0",
+]
+
+[project.optional-dependencies]
+# Хранение паролей в системном keychain (macOS Keychain / Windows Credential Locker / SecretService).
+keyring = ["keyring>=25.0"]
+
+[project.scripts]
+imap-kit = "imap_kit.cli.main:app"
+
+[project.urls]
+# TODO(owner): подтвердить GitHub namespace (открытый вопрос про репо/org).
+Homepage = "https://github.com/lukyanets/imap-kit"
+Repository = "https://github.com/lukyanets/imap-kit"
+Issues = "https://github.com/lukyanets/imap-kit/issues"
+Changelog = "https://github.com/lukyanets/imap-kit/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["uv_build>=0.11.6,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.9.0",
+    "mypy>=1.14",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+extend-exclude = ["prototype"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "PTH", "RUF"]
+# Проект русскоязычный: не считать кириллицу «неоднозначными» символами.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["imap_kit"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src", "tests"]
+exclude = ["prototype"]
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[[tool.mypy.overrides]]
+module = "keyring"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
