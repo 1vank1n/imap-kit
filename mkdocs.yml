@@ -1,0 +1,32 @@
+site_name: imap-kit
+site_description: Toolkit for migrating, auditing, cleaning up and measuring IMAP mailboxes
+repo_url: https://github.com/lukyanets/imap-kit
+docs_dir: docs
+
+# Внутреннее исследование не публикуем в сайт документации.
+exclude_docs: |
+  research/
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/weather-night, name: Тёмная тема }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/weather-sunny, name: Светлая тема }
+  features:
+    - navigation.sections
+    - content.code.copy
+
+nav:
+  - Обзор: index.md
+  - Использование: usage.md
+  - Безопасность: security.md
+  - Библиотека: library.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences

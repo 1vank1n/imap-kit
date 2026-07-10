@@ -14,7 +14,7 @@ runner = CliRunner()
 def test_version() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert result.stdout.strip() == "0.1.0.dev0"
+    assert result.stdout.strip() == "0.1.0"
 
 
 def test_describe_is_machine_readable() -> None:

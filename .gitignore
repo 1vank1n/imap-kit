@@ -10,6 +10,8 @@ build/
 dist/
 *.whl
 *.tar.gz
+*.spec
+site/
 
 # Виртуальные окружения / кэши инструментов
 .venv/

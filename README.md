@@ -23,12 +23,15 @@
 ```bash
 # как библиотека + CLI (после публикации на PyPI)
 pip install imap-kit
+pipx install imap-kit          # изолированно как приложение
 
 # либо запуск из исходников
 uv run imap-kit --help
 ```
 
-Требуется Python ≥ 3.14.
+Требуется Python ≥ 3.14. Либо скачайте standalone-бинарник (Python не нужен) со
+страницы [Releases](https://github.com/lukyanets/imap-kit/releases) —
+Linux/macOS/Windows.
 
 ## Быстрый старт
 
