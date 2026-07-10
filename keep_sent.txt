@@ -1,0 +1,4 @@
+# Email-адреса, письма с которыми нельзя удалять из Sent.
+# Для Sent запускай с --exclude-scope to: проверяется только поле To.
+# Пример:
+# important@example.com

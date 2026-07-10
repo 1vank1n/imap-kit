@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+
+# CSV-отчёты и планы (могут содержать адреса/темы писем)
+audit_*/
+*_delete_plan.csv
+delete_plan.csv
+*.csv
+
+# Локальные списки исключений (кроме примера keep_sent.txt)
+# keep_sent.txt держим в репо как шаблон
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
