@@ -50,6 +50,6 @@ jobs:
           mkdir -p out
           cp "dist/imap-kit${{ matrix.ext }}" "out/imap-kit-${{ matrix.name }}${{ matrix.ext }}"
           cd out && shasum -a 256 * > "imap-kit-${{ matrix.name }}.sha256"
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: out/*
