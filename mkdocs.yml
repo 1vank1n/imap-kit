@@ -1,6 +1,6 @@
 site_name: imap-kit
 site_description: Toolkit for migrating, auditing, cleaning up and measuring IMAP mailboxes
-repo_url: https://github.com/lukyanets/imap-kit
+repo_url: https://github.com/1vank1n/imap-kit
 docs_dir: docs
 
 # Внутреннее исследование не публикуем в сайт документации.

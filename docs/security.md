@@ -29,4 +29,4 @@ CSV-отчёты аудита содержат адреса и темы реал
 не публикуйте их. Файл конфига с секретом держите с правами `0600`.
 
 О сообщении об уязвимостях — см.
-[SECURITY.md](https://github.com/lukyanets/imap-kit/blob/main/SECURITY.md).
+[SECURITY.md](https://github.com/1vank1n/imap-kit/blob/main/SECURITY.md).

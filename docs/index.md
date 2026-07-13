@@ -11,7 +11,7 @@ pipx install imap-kit         # изолированно как приложен
 ```
 
 Либо скачайте standalone-бинарник со страницы
-[Releases](https://github.com/lukyanets/imap-kit/releases) (Linux/macOS/Windows,
+[Releases](https://github.com/1vank1n/imap-kit/releases) (Linux/macOS/Windows,
 Python не требуется).
 
 ## Возможности

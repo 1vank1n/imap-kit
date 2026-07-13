@@ -10,6 +10,8 @@
 ### Added
 - Пакет `imap_kit` со слоистой архитектурой (`cli → operations → backends → ImapBackend`).
 - Операции `migrate`, `audit`, `cleanup` (plan/apply), `size` — портированы из прототипа без потери поведения.
-- Единый CLI `imap-kit` на Typer.
+- Операция `backup` — экспорт папок в `.eml` + JSONL-сайдкар (инкрементально).
+- Единый CLI `imap-kit` на Typer; `describe` (реестр операций для агентов).
+- Локальный web-GUI (`imap-kit serve`, extra `gui`) и Agent Skill `.claude/skills/imap-kit`.
 
-[Unreleased]: https://github.com/lukyanets/imap-kit/commits/main
+[Unreleased]: https://github.com/1vank1n/imap-kit/commits/main

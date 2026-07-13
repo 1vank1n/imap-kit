@@ -32,7 +32,7 @@ uv run imap-kit --help
 ```
 
 Требуется Python ≥ 3.14. Либо скачайте standalone-бинарник (Python не нужен) со
-страницы [Releases](https://github.com/lukyanets/imap-kit/releases) —
+страницы [Releases](https://github.com/1vank1n/imap-kit/releases) —
 Linux/macOS/Windows.
 
 ## Быстрый старт

@@ -21,5 +21,5 @@ imap-kit serve            # напечатает http://127.0.0.1:8765/?token=..
 
 Нативная оболочка (Tauri 2 + Python-сайдкар) вынесена в каталог `gui/` как
 скаффолд: тот же web-сервис запускается как `externalBin`, а webview открывает
-loopback-URL. Сборка требует Node + Rust — см. [gui/README](https://github.com/lukyanets/imap-kit/tree/main/gui)
-и [раздел 3 исследования](https://github.com/lukyanets/imap-kit/blob/main/docs/research/03-gui-stack.md).
+loopback-URL. Сборка требует Node + Rust — см. [gui/README](https://github.com/1vank1n/imap-kit/tree/main/gui)
+и [раздел 3 исследования](https://github.com/1vank1n/imap-kit/blob/main/docs/research/03-gui-stack.md).

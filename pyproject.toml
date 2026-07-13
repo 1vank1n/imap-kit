@@ -32,11 +32,10 @@ gui = ["fastapi>=0.115", "uvicorn>=0.32"]
 imap-kit = "imap_kit.cli.main:app"
 
 [project.urls]
-# TODO(owner): подтвердить GitHub namespace (открытый вопрос про репо/org).
-Homepage = "https://github.com/lukyanets/imap-kit"
-Repository = "https://github.com/lukyanets/imap-kit"
-Issues = "https://github.com/lukyanets/imap-kit/issues"
-Changelog = "https://github.com/lukyanets/imap-kit/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/1vank1n/imap-kit"
+Repository = "https://github.com/1vank1n/imap-kit"
+Issues = "https://github.com/1vank1n/imap-kit/issues"
+Changelog = "https://github.com/1vank1n/imap-kit/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["uv_build>=0.11.6,<0.12.0"]
