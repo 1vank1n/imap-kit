@@ -20,10 +20,22 @@ OPERATIONS: list[dict[str, Any]] = [
         "notes": "инкрементально; бэкап перед чисткой",
     },
     {
+        "name": "import",
+        "summary": "Загрузка бэкапа (.eml + сайдкар) в папку",
+        "destructive": False,
+        "notes": "дедуп по Message-ID; обратная к backup",
+    },
+    {
         "name": "migrate",
         "summary": "Перенос папок между ящиками",
         "destructive": False,
         "notes": "идемпотентно; --dry-run для плана",
+    },
+    {
+        "name": "compare",
+        "summary": "Сверка двух ящиков по папкам (Message-ID)",
+        "read_only": True,
+        "destructive": False,
     },
     {
         "name": "cleanup plan",

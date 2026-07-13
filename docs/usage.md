@@ -47,6 +47,24 @@ imap-kit backup --account personal --out backup_full   # все папки
 дата, флаги). Инкрементально: повторный запуск дописывает только новое. Удобно
 как страховка перед `cleanup`.
 
+## import — загрузка бэкапа обратно
+
+```bash
+imap-kit import --account personal --from backup_sent/Sent --folder Sent
+```
+
+Читает `<uid>.eml` + `index.jsonl`, восстанавливает флаги и дату, пропускает уже
+существующие письма (по `Message-ID`).
+
+## compare — сверка двух ящиков
+
+```bash
+imap-kit compare --src-account old --dst-account new
+```
+
+По каждой папке показывает число писем на A и B и сколько уникально на каждой
+стороне (проверка полноты переноса).
+
 ## migrate — перенос ящика
 
 ```bash

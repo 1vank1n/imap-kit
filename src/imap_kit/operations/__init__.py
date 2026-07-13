@@ -13,6 +13,8 @@ from imap_kit.operations.cleanup import (
     read_plan_csv,
     write_plan_csv,
 )
+from imap_kit.operations.compare import CompareResult, FolderCompare, compare
+from imap_kit.operations.import_ import ImportResult, import_messages
 from imap_kit.operations.migrate import (
     DEFAULT_SKIP,
     FolderMigration,
@@ -29,14 +31,19 @@ __all__ = [
     "CleanupCandidate",
     "CleanupPlan",
     "CleanupResult",
+    "CompareResult",
     "FolderBackup",
+    "FolderCompare",
     "FolderMigration",
     "FolderSize",
+    "ImportResult",
     "MigrateResult",
     "SizeReport",
     "apply_cleanup",
     "audit",
     "backup",
+    "compare",
+    "import_messages",
     "measure_size",
     "migrate",
     "plan_cleanup",

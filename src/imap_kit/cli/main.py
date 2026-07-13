@@ -28,6 +28,8 @@ from imap_kit.operations import (
     apply_cleanup,
     audit,
     backup,
+    compare,
+    import_messages,
     measure_size,
     migrate,
     plan_cleanup,
@@ -236,6 +238,56 @@ def backup_cmd(
 app.command("backup")(backup_cmd)
 
 
+def import_cmd(
+    ctx: typer.Context,
+    source: Annotated[Path, typer.Option("--from", help="Каталог бэкапа (.eml + index.jsonl)")],
+    folder: Annotated[str, typer.Option("--folder", help="Целевая папка ящика")],
+    account: AccountOpt = None,
+    host: HostOpt = None,
+    user: UserOpt = None,
+    port: PortOpt = None,
+    no_ssl: NoSslOpt = False,
+    config: ConfigOpt = None,
+    password_env: PwEnvOpt = None,
+    password_stdin: PwStdinOpt = False,
+) -> None:
+    """Загрузить бэкап (.eml + сайдкар) в папку ящика (дедуп по Message-ID)."""
+    state = get_state(ctx)
+    try:
+        account_cfg = build_account(
+            account=account, config_path=config, host=host, user=user, port=port, no_ssl=no_ssl
+        )
+        backend = connect_account(account_cfg, env_var=password_env, read_stdin=password_stdin)
+    except ImapKitError as exc:
+        raise die(exc) from exc
+
+    try:
+        result = import_messages(backend, source, folder=folder, on_progress=stderr_progress())
+    except ImapKitError as exc:
+        backend.close()
+        raise die(exc) from exc
+    finally:
+        backend.close()
+
+    if state.json:
+        emit_json(
+            {
+                "folder": result.folder,
+                "imported": result.imported,
+                "skipped": result.skipped,
+                "failed": result.failed,
+            }
+        )
+        return
+    print(
+        f"«{result.folder}»: загружено {result.imported}, "
+        f"дубли {result.skipped}, ошибки {result.failed}"
+    )
+
+
+app.command("import")(import_cmd)
+
+
 def migrate_cmd(
     ctx: typer.Context,
     src_account: Annotated[
@@ -352,6 +404,91 @@ def migrate_cmd(
 
 
 app.command("migrate")(migrate_cmd)
+
+
+def compare_cmd(
+    ctx: typer.Context,
+    src_account: Annotated[
+        str | None, typer.Option("--src-account", help="Ящик A (конфиг)")
+    ] = None,
+    src_host: Annotated[str | None, typer.Option("--src-host")] = None,
+    src_user: Annotated[str | None, typer.Option("--src-user")] = None,
+    src_port: Annotated[int | None, typer.Option("--src-port")] = None,
+    src_no_ssl: Annotated[bool, typer.Option("--src-no-ssl")] = False,
+    dst_account: Annotated[
+        str | None, typer.Option("--dst-account", help="Ящик B (конфиг)")
+    ] = None,
+    dst_host: Annotated[str | None, typer.Option("--dst-host")] = None,
+    dst_user: Annotated[str | None, typer.Option("--dst-user")] = None,
+    dst_port: Annotated[int | None, typer.Option("--dst-port")] = None,
+    dst_no_ssl: Annotated[bool, typer.Option("--dst-no-ssl")] = False,
+    config: ConfigOpt = None,
+    src_password_env: Annotated[str | None, typer.Option("--src-password-env")] = None,
+    dst_password_env: Annotated[str | None, typer.Option("--dst-password-env")] = None,
+) -> None:
+    """Сверить два ящика по папкам (Message-ID): что есть только на A / только на B."""
+    state = get_state(ctx)
+    try:
+        src_cfg = build_account(
+            account=src_account,
+            config_path=config,
+            host=src_host,
+            user=src_user,
+            port=src_port,
+            no_ssl=src_no_ssl,
+        )
+        dst_cfg = build_account(
+            account=dst_account,
+            config_path=config,
+            host=dst_host,
+            user=dst_user,
+            port=dst_port,
+            no_ssl=dst_no_ssl,
+        )
+        src_backend = connect_account(
+            src_cfg, env_var=src_password_env or "IMAP_KIT_SRC_PASSWORD", read_stdin=False
+        )
+    except ImapKitError as exc:
+        raise die(exc) from exc
+
+    try:
+        dst_backend = connect_account(
+            dst_cfg, env_var=dst_password_env or "IMAP_KIT_DST_PASSWORD", read_stdin=False
+        )
+    except ImapKitError as exc:
+        src_backend.close()
+        raise die(exc) from exc
+
+    try:
+        result = compare(src_backend, dst_backend, on_progress=stderr_progress())
+    finally:
+        src_backend.close()
+        dst_backend.close()
+
+    if state.json:
+        emit_json(
+            {
+                "in_sync": result.in_sync,
+                "folders": [
+                    {
+                        "folder": f.folder,
+                        "count_a": f.count_a,
+                        "count_b": f.count_b,
+                        "only_a": f.only_a,
+                        "only_b": f.only_b,
+                    }
+                    for f in result.folders
+                ],
+            }
+        )
+        return
+    print(f"{'Папка':30.30} {'A':>7} {'B':>7} {'только A':>9} {'только B':>9}")
+    for f in result.folders:
+        print(f"{f.folder:30.30} {f.count_a:7d} {f.count_b:7d} {f.only_a:9d} {f.only_b:9d}")
+    print("Ящики синхронны." if result.in_sync else "Есть расхождения (см. столбцы «только»).")
+
+
+app.command("compare")(compare_cmd)
 
 
 cleanup_app = typer.Typer(help="Двухфазная чистка папки: plan -> apply.", no_args_is_help=True)
