@@ -51,7 +51,7 @@ dev = [
     "uvicorn>=0.32",
     "httpx>=0.28",
 ]
-docs = ["mkdocs-material>=9.5"]
+docs = ["mkdocs-material>=9.7.7"]
 build = ["pyinstaller>=6.11"]
 
 [tool.ruff]
