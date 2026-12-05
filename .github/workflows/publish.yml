@@ -14,7 +14,7 @@ jobs:
       id-token: write  # OIDC для PyPI Trusted Publishing (без токенов)
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14"
       - run: uv build
@@ -35,7 +35,7 @@ jobs:
       contents: write  # приложить бинарник к релизу
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14"
       - run: uv sync --group build
